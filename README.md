@@ -71,6 +71,27 @@ python analyze.py --all --baseline data/AncestryDNA - Jeff - 20160215.txt
 - **Custom path:** `python analyze.py -o reports/my_report.md`
 - The `reports/` directory is created automatically. Its contents are gitignored.
 
+## Deeper analysis (secondary pass)
+
+Run a **secondary analysis** on an existing report: rule-based summary (by topic, risk/drug mentions) and optional **LLM-powered** narrative summary.
+
+```bash
+# Rule-based only (no API key needed)
+python deep_analyze.py reports/report_20250214_120000.md
+
+# With LLM summary (pip install openai; use --api-key or env var)
+python deep_analyze.py reports/report_20250214_120000.md --llm openai   # OpenAI (OPENAI_API_KEY)
+python deep_analyze.py reports/report_20250214_120000.md --llm xai     # xAI/Grok (XAI_API_KEY)
+python deep_analyze.py report.md --llm xai --api-key YOUR_XAI_KEY
+
+# Custom output path
+python deep_analyze.py report.md -o reports/report_deep.md
+```
+
+Output is written to `<report_stem>_deep.md` by default (or `-o` path). It includes the original report plus:
+- **Deeper analysis (rule-based):** Summary stats, SNPs grouped by topic (curated list), interpretations mentioning risk/association, drug/treatment relevance.
+- **Deeper analysis (LLM summary):** Short narrative summary (if `--llm openai` or `--llm xai` with `--api-key` or `OPENAI_API_KEY` / `XAI_API_KEY`). Uses GPT-4o-mini (OpenAI) or Grok-3-mini (xAI); prompt asks for 3–5 themes and a reminder that the report is not medical advice.
+
 ## Online sources
 
 - **SNPedia** (https://snpedia.com): Genotype interpretations via MediaWiki API at `bots.snpedia.com`. Requests are rate-limited (~1.5 s between batch lookups).
@@ -96,6 +117,8 @@ pytest tests/test_dna_loader.py       # run one module
 ```
 DNA/
 ├── analyze.py         # Entry point; CLI and report generation
+├── deep_analyze.py    # Secondary analysis on a report (rule-based + optional LLM)
+├── report_parser.py   # Parse report markdown for deep_analyze
 ├── dna_loader.py      # Parse AncestryDNA .txt files
 ├── notable_snps.py    # Curated SNP list and descriptions
 ├── snp_sources.py     # SNPedia + NCBI fetch and parsing
