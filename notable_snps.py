@@ -4,8 +4,10 @@ Used to prioritize which SNPs to look up from online sources.
 Sources: SNPedia, published literature (see README).
 """
 
+from typing import Dict, List
+
 # rsid -> short description (for report sections)
-NOTABLE_SNPS: dict[str, str] = {
+NOTABLE_SNPS: Dict[str, str] = {
     # Traits & appearance
     "rs12913832": "Eye color (blue)",
     "rs1805007": "Red hair / skin / anesthesia",
@@ -35,6 +37,6 @@ NOTABLE_SNPS: dict[str, str] = {
 }
 
 
-def get_notable_rsids() -> list[str]:
-    """Return list of notable rsids (unique)."""
-    return list(dict.fromkeys(NOTABLE_SNPS.keys()))
+def get_notable_rsids() -> List[str]:
+    """Return list of notable rsids."""
+    return list(NOTABLE_SNPS.keys())

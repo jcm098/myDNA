@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
 """
-Detailed DNA analysis using data from the data/ folder and interpretations
-from online sources (SNPedia, NCBI). Generates a markdown report.
-
-Usage:
-  python analyze.py [--all] [--data-dir DATA] [--output REPORT.md] [--limit N]
-  Use --all to run across every SNP in your file (batch lookups; report includes only SNPs with SNPedia interpretations).
+DNA analysis: AncestryDNA raw data + SNPedia/NCBI interpretations → markdown report.
 """
 
 import argparse
@@ -25,6 +20,50 @@ from snp_sources import (
     parse_snpedia_genotypes,
 )
 import requests
+
+DISCLAIMER = (
+    "This report is for **genealogical and educational use only**. It is not intended "
+    "for medical, diagnostic, or health purposes. SNP interpretations are from "
+    "SNPedia and may be incomplete or outdated. Consult a healthcare provider "
+    "for any health-related decisions."
+)
+DISCLAIMER_NCBI = DISCLAIMER.replace(
+    "SNP interpretations are from SNPedia and ",
+    "SNP interpretations are from SNPedia and NCBI and ",
+)
+OTHER_GT_TRUNCATE = 200
+
+
+def _append_snp_section(
+    lines: List[str],
+    rsid: str,
+    gt_str: str,
+    summary: Optional[str],
+    all_interps: Dict[str, str],
+    include_ncbi: bool = False,
+    ncbi_raw: Optional[list] = None,
+) -> None:
+    """Append one SNP section to the report lines."""
+    desc = NOTABLE_SNPS.get(rsid, "SNP")
+    lines.append(f"## {rsid} — {desc}")
+    lines.append("")
+    lines.append(f"- **Your genotype:** {gt_str}")
+    if summary:
+        lines.append(f"- **Interpretation:** {summary}")
+    else:
+        lines.append("- **Interpretation:** *(no SNPedia entry for this genotype)*")
+    if all_interps:
+        lines.append("")
+        lines.append("Other genotypes at this SNP:")
+        for g, t in sorted(all_interps.items()):
+            if g != gt_str:
+                lines.append(f"  - {g}: {t[:OTHER_GT_TRUNCATE]}{'…' if len(t) > OTHER_GT_TRUNCATE else ''}")
+    if include_ncbi and ncbi_raw and isinstance(ncbi_raw, list) and len(ncbi_raw) > 1:
+        lines.append("")
+        lines.append(f"- **NCBI/dbSNP:** gene/position info available (raw id: {ncbi_raw[0]})")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
 
 
 def run_analysis_all_snps(
@@ -80,30 +119,12 @@ def run_analysis_all_snps(
             if not summary:
                 continue
             reported += 1
-            desc = NOTABLE_SNPS.get(rsid, "SNP")
-            lines.append(f"## {rsid} — {desc}")
-            lines.append("")
-            lines.append(f"- **Your genotype:** {gt_str}")
-            lines.append(f"- **Interpretation:** {summary}")
-            if len(interps) > 1:
-                lines.append("")
-                lines.append("Other genotypes at this SNP:")
-                for g, t in sorted(interps.items()):
-                    if g != gt_str:
-                        lines.append(f"  - {g}: {t[:200]}{'…' if len(t) > 200 else ''}")
-            lines.append("")
-            lines.append("---")
-            lines.append("")
+            _append_snp_section(lines, rsid, gt_str, summary, interps, include_ncbi=False)
 
     lines.append("")
     lines.append("## Disclaimer")
     lines.append("")
-    lines.append(
-        "This report is for **genealogical and educational use only**. It is not intended "
-        "for medical, diagnostic, or health purposes. SNP interpretations are from "
-        "SNPedia and may be incomplete or outdated. Consult a healthcare provider "
-        "for any health-related decisions."
-    )
+    lines.append(DISCLAIMER)
     lines.append("")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -112,26 +133,17 @@ def run_analysis_all_snps(
 
 
 def run_analysis_notable(
-    data_dir: Path,
+    genotypes: Dict[str, Tuple[str, str]],
+    sample_name: str,
     output_path: Path,
+    session: requests.Session,
     limit: Optional[int] = 20,
-    cache_snpedia: Optional[dict] = None,
+    cache_snpedia: Optional[Dict[str, str]] = None,
 ) -> None:
-    """Run analysis on curated notable SNPs only (with optional NCBI lookups)."""
-    data_dir = Path(data_dir)
+    """Run analysis on curated notable SNPs only (with NCBI lookups)."""
     output_path = Path(output_path)
     notable = get_notable_rsids()
     cache = cache_snpedia if cache_snpedia is not None else {}
-
-    files = list(data_dir.glob("*.txt"))
-    if not files:
-        print("No .txt files in data directory.", file=sys.stderr)
-        sys.exit(1)
-    genotypes = load_ancestry_dna(files[0])
-    sample_name = files[0].stem
-
-    session = requests.Session()
-    session.headers.setdefault("User-Agent", "DNA-Analysis/1.0 (personal research)")
 
     lines: List[str] = []
     lines.append("# DNA Analysis Report")
@@ -151,43 +163,21 @@ def run_analysis_notable(
         if rsid not in genotypes:
             continue
         gt = genotypes[rsid]
-        desc = NOTABLE_SNPS.get(rsid, "SNP")
+        gt_str = genotype_str(gt)
         summary, all_interps, ncbi = get_interpretation_for_genotype(
             rsid, gt, session=session, use_cache=cache
         )
         found += 1
-
-        lines.append(f"## {rsid} — {desc}")
-        lines.append("")
-        lines.append(f"- **Your genotype:** {genotype_str(gt)}")
-        if summary:
-            lines.append(f"- **Interpretation:** {summary}")
-        else:
-            lines.append("- **Interpretation:** *(no SNPedia entry for this genotype)*")
-        if all_interps:
-            lines.append("")
-            lines.append("Other genotypes at this SNP:")
-            for g, t in sorted(all_interps.items()):
-                if g != genotype_str(gt):
-                    lines.append(f"  - {g}: {t[:200]}{'…' if len(t) > 200 else ''}")
-        if ncbi and isinstance(ncbi.get("raw"), list):
-            raw = ncbi["raw"]
-            if len(raw) > 1:
-                lines.append("")
-                lines.append(f"- **NCBI/dbSNP:** gene/position info available (raw id: {raw[0]})")
-        lines.append("")
-        lines.append("---")
-        lines.append("")
+        ncbi_raw = ncbi.get("raw") if ncbi else None
+        _append_snp_section(
+            lines, rsid, gt_str, summary, all_interps,
+            include_ncbi=True, ncbi_raw=ncbi_raw,
+        )
 
     lines.append("")
     lines.append("## Disclaimer")
     lines.append("")
-    lines.append(
-        "This report is for **genealogical and educational use only**. It is not intended "
-        "for medical, diagnostic, or health purposes. SNP interpretations are from "
-        "SNPedia and NCBI and may be incomplete or outdated. Consult a healthcare provider "
-        "for any health-related decisions."
-    )
+    lines.append(DISCLAIMER_NCBI)
     lines.append("")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -317,7 +307,10 @@ def main() -> None:
             genotypes, sample_name, args.output, session, max_snps=args.max_snps
         )
     else:
-        run_analysis_notable(data_dir, args.output, limit=args.limit, cache_snpedia={})
+        run_analysis_notable(
+            genotypes, sample_name, args.output, session,
+            limit=args.limit, cache_snpedia={},
+        )
 
 
 if __name__ == "__main__":

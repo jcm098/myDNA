@@ -14,6 +14,14 @@ NCBI_SNP_API = "https://clinicaltables.nlm.nih.gov/api/snps/v3/search"
 REQUEST_DELAY_SEC = 1.5  # Be respectful to SNPedia
 BATCH_SIZE = 50  # MediaWiki API limit for titles per request
 
+# Precompiled regexes for parsing (used in hot path)
+_RE_GENOTYPE = re.compile(r"\(([ACGT]);([ACGT])\)", re.IGNORECASE)
+_RE_WIKI_LINK = re.compile(r"\[\[([^\]|]+\|)?([^\]]+)\]\]")
+_RE_WIKI_EXT_LINK = re.compile(r"\[https?://[^\s\]]+\s([^\]]+)\]")
+_RE_WIKI_BOLD = re.compile(r"[']{2,}")
+_RE_GENO_TEMPLATE = re.compile(r"^\|\s*geno\d+=")
+_RE_NUMERIC_CELL = re.compile(r"^[\d.]+\s*$")
+
 
 def _snpid_to_title(rsid: str) -> str:
     """Convert rs12345 to SNPedia page title Rs12345."""
@@ -102,9 +110,9 @@ def fetch_snpedia_batch(
 
 def _clean_wiki(s: str) -> str:
     """Strip wiki markup for display."""
-    s = re.sub(r"\[\[([^\]|]+\|)?([^\]]+)\]\]", r"\2", s)
-    s = re.sub(r"\[https?://[^\s\]]+\s([^\]]+)\]", r"\1", s)
-    s = re.sub(r"[']{2,}", "", s)
+    s = _RE_WIKI_LINK.sub(r"\2", s)
+    s = _RE_WIKI_EXT_LINK.sub(r"\1", s)
+    s = _RE_WIKI_BOLD.sub("", s)
     return s.strip()
 
 
@@ -118,24 +126,22 @@ def parse_snpedia_genotypes(wiki_text: str) -> Dict[str, str]:
         return {}
     result: Dict[str, str] = {}
     for line in wiki_text.splitlines():
-        g = re.search(r"\(([ACGT]);([ACGT])\)", line, re.IGNORECASE)
+        g = _RE_GENOTYPE.search(line)
         if not g:
             continue
         a, b = g.group(1).upper(), g.group(2).upper()
         key = f"({a};{b})" if a <= b else f"({b};{a})"
-        # Table: cells separated by || ; take last substantial cell as summary
         cells = [c.strip() for c in re.split(r"\|\|", line)]
         summary = ""
         for cell in reversed(cells):
             cell = _clean_wiki(cell)
-            if cell and cell != key and not re.match(r"^[\d.]+\s*$", cell):
+            if cell and cell != key and not _RE_NUMERIC_CELL.match(cell):
                 summary = cell
                 break
         if not summary:
             after = line[g.end() :].strip()
             summary = _clean_wiki(re.sub(r"^[\|\s]+", "", after))
-        # Skip template/tag content (e.g. | geno1=(A;A))
-        if summary and re.match(r"^\|\s*geno\d+=", summary):
+        if summary and _RE_GENO_TEMPLATE.match(summary):
             summary = ""
         if summary and len(summary) > 15 and (key not in result or len(summary) > len(result.get(key, ""))):
             result[key] = summary[:600]
