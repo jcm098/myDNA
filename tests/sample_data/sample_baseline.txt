@@ -1,0 +1,5 @@
+# Sample baseline (older export) for baseline-diff tests
+rsid	chromosome	position	allele1	allele2
+rs100	1	100	A	G
+rs200	2	200	C	T
+rs300	3	300	G	G

@@ -16,3 +16,6 @@ data/*.txt
 # Reports (contain genotype interpretations; keep local)
 report*.md
 reports/
+
+# Testing
+.pytest_cache/

@@ -76,17 +76,41 @@ python analyze.py --all --baseline data/AncestryDNA - Jeff - 20160215.txt
 - **SNPedia** (https://snpedia.com): Genotype interpretations via MediaWiki API at `bots.snpedia.com`. Requests are rate-limited (~1.5 s between batch lookups).
 - **NCBI Clinical Tables SNP API**: dbSNP metadata (used in notable-SNP mode only).
 
+## Testing
+
+The project uses **test-driven development**: a pytest suite runs on sample data (no real DNA files or network required for unit tests). **Run tests whenever you change code**, and add tests for new functions.
+
+```bash
+pip install -r requirements-dev.txt   # installs pytest
+pytest                               # run all tests (from project root)
+pytest tests/ -v                     # verbose
+pytest tests/test_dna_loader.py       # run one module
+```
+
+- **Sample data:** `tests/sample_data/` contains minimal Ancestry-format `.txt` files used by tests (e.g. `sample_small.txt`, `sample_baseline.txt`, `sample_current.txt`).
+- **No network:** Parsing and report-building tests use mocks or fixture wiki text; only integration tests that you opt into would call SNPedia/NCBI.
+- **When adding features:** Add or extend tests in `tests/test_*.py` (and new sample data in `tests/sample_data/` if needed), then run `pytest` before committing.
+
 ## Project layout
 
 ```
 DNA/
-├── analyze.py       # Entry point; CLI and report generation
-├── dna_loader.py    # Parse AncestryDNA .txt files
-├── notable_snps.py  # Curated SNP list and descriptions
-├── snp_sources.py   # SNPedia + NCBI fetch and parsing
-├── data/            # Put Ancestry .txt exports here (gitignored)
-├── reports/         # Generated reports (gitignored)
+├── analyze.py         # Entry point; CLI and report generation
+├── dna_loader.py      # Parse AncestryDNA .txt files
+├── notable_snps.py    # Curated SNP list and descriptions
+├── snp_sources.py     # SNPedia + NCBI fetch and parsing
+├── data/              # Put Ancestry .txt exports here (gitignored)
+├── reports/           # Generated reports (gitignored)
+├── tests/             # Pytest suite
+│   ├── sample_data/   # Minimal .txt fixtures for tests
+│   ├── conftest.py    # Fixtures and shared test data
+│   ├── test_dna_loader.py
+│   ├── test_notable_snps.py
+│   ├── test_snp_sources.py
+│   └── test_analyze.py
 ├── requirements.txt
+├── requirements-dev.txt   # pytest, etc.
+├── pytest.ini
 └── README.md
 ```
 

@@ -1,0 +1,8 @@
+#AncestryDNA raw data download (sample for tests)
+#Genetic data: rsid, chromosome, position, allele1, allele2
+rsid	chromosome	position	allele1	allele2
+rs12913832	15	28365618	G	G
+rs4988235	2	136608646	A	G
+rs3131972	1	752721	A	G
+rs114525117	1	759036	G	G
+rs4040617	1	779322	A	G

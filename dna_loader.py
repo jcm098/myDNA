@@ -24,7 +24,7 @@ def load_ancestry_dna(path: Union[str, Path]) -> Dict[str, Tuple[str, str]]:
             if len(parts) < 5:
                 continue
             rsid, _chrom, _pos, a1, a2 = parts[0], parts[1], parts[2], parts[3], parts[4]
-            if not rsid.startswith("rs"):
+            if not rsid.startswith("rs") or rsid == "rsid":
                 continue
             # Skip no-calls
             if a1 == "0" and a2 == "0":
