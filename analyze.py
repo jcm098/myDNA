@@ -11,6 +11,7 @@ Usage:
 import argparse
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -213,8 +214,9 @@ def main() -> None:
         "--output",
         "-o",
         type=Path,
-        default=Path(__file__).resolve().parent / "report.md",
-        help="Output report path (markdown)",
+        default=None,
+        metavar="FILE",
+        help="Output report path. If not set, writes to reports/report_YYYYMMDD_HHMMSS.md",
     )
     p.add_argument(
         "--limit",
@@ -236,6 +238,14 @@ def main() -> None:
         help="Older DNA export to compare against; only SNPs that are NEW (in current file but not in baseline) are processed. Use with --all.",
     )
     args = p.parse_args()
+
+    # Default: reports subfolder with timestamped filename
+    if args.output is None:
+        args.output = (
+            Path(__file__).resolve().parent
+            / "reports"
+            / f"report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+        )
 
     data_dir = Path(args.data_dir).resolve()
     data_dir_files = list(data_dir.glob("*.txt"))

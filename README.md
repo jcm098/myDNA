@@ -14,8 +14,11 @@ pip install -r requirements.txt
 # Analyze data in ./data and write report.md (default)
 python analyze.py
 
-# Custom paths
-python analyze.py --data-dir ./data --output my_report.md
+# Default: report saved to reports/report_YYYYMMDD_HHMMSS.md
+python analyze.py --all
+
+# Custom path (any location; use reports/ to keep in subfolder)
+python analyze.py --data-dir ./data --output reports/my_report.md
 
 # Run across ALL SNPs in your file (batch lookups; report lists only SNPs with SNPedia interpretations)
 python analyze.py --all
