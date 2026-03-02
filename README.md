@@ -107,6 +107,21 @@ Output is written to `<report_stem>_deep.md` by default (or `-o` path). It inclu
 - **SNPedia** (https://snpedia.com): Genotype interpretations via MediaWiki API at `bots.snpedia.com`. Requests are rate-limited (~1.5 s between batch lookups).
 - **NCBI Clinical Tables SNP API**: dbSNP metadata (used in notable-SNP mode only).
 
+## Using public services
+
+When you run analysis, the tool sends requests to third-party services. Be aware of the following:
+
+| Concern | Details |
+|--------|---------|
+| **What is sent** | **SNPedia & NCBI:** Only the rsids (e.g. `rs12913832`) you look up—i.e. which SNPs are in your file or in the notable list. No raw sequence; the APIs return public reference information. **LLM (optional):** If you use `--llm openai` or `--llm xai`, the report text (SNP ids, genotypes, interpretations) is sent to that provider to generate a summary. |
+| **Terms of use** | Each service has its own terms. SNPedia and NCBI are commonly used for research and personal use; check their sites if you use the tool at scale or commercially. LLM providers (OpenAI, xAI) have API ToS and privacy policies—review them before sending report content. |
+| **Rate limits** | The tool throttles SNPedia requests (~1.5 s between batches). Heavy or automated use could still hit limits or get blocked; use responsibly. NCBI and LLM providers have their own limits. |
+| **Availability** | These are public APIs; we do not control their uptime, rate limits, or policy changes. The tool may fail if a service is down or changes. |
+
+For maximum privacy, use only the local rule-based flow (no `--llm`) and be aware that SNPedia/NCBI still receive the rsids you query.
+
+**Note for users:** This project is not affiliated with, endorsed by, or operated by SNPedia or NCBI. Requests from this tool identify the project (via User-Agent) so the services can reach the maintainer if needed. If many people use the tool, heavy traffic could lead to rate-limiting or blocking that affects everyone; please use responsibly and in line with each service’s terms of use. You are responsible for your own use of those services.
+
 ## Testing
 
 The project uses **test-driven development**: a pytest suite runs on sample data (no real DNA files or network required for unit tests). **Run tests whenever you change code**, and add tests for new functions.

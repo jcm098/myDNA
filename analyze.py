@@ -244,7 +244,10 @@ def main() -> None:
         sys.exit(1)
 
     session = requests.Session()
-    session.headers.setdefault("User-Agent", "myDNA/1.0")
+    session.headers.setdefault(
+    "User-Agent",
+    "myDNA/1.0 (https://github.com/jcm098/myDNA; personal/research use)",
+)
 
     if args.baseline is not None:
         # New-SNPs-only mode: baseline = older file, current = newer file in data dir
