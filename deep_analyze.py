@@ -138,7 +138,7 @@ def run_llm_analysis(
     if len(report_text) > 12000:
         report_text = report_text[:12000] + "\n… [truncated]"
 
-    prompt = """You are summarizing a personal DNA analysis report (from SNPedia/NCBI) for the report owner. The report is for genealogical and educational use only, not medical advice.
+    prompt = """You are summarizing a DNA analysis report (from SNPedia/NCBI) for the report owner. The report is for genealogical and educational use only, not medical advice.
 
 Write a short "Deeper analysis (LLM summary)" section in markdown that:
 1. Summarizes 3–5 main themes or notable findings from the genotypes and interpretations.
@@ -162,6 +162,7 @@ Report excerpt:
         if content:
             return "\n## Deeper analysis (LLM summary)\n\n" + content.strip() + "\n\n---\n\n"
     except Exception as e:
+        # Catch all (APIError, APIConnectionError, etc.) so CLI continues without crashing
         print(f"LLM request failed: {e}", file=sys.stderr)
     return None
 

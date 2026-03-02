@@ -10,6 +10,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+import requests
+
 from dna_loader import load_ancestry_dna, genotype_str
 from notable_snps import NOTABLE_SNPS, get_notable_rsids
 from snp_sources import (
@@ -19,7 +21,6 @@ from snp_sources import (
     get_interpretation_for_genotype,
     parse_snpedia_genotypes,
 )
-import requests
 
 DISCLAIMER = (
     "This report is for **genealogical and educational use only**. It is not intended "
@@ -141,7 +142,6 @@ def run_analysis_notable(
     cache_snpedia: Optional[Dict[str, str]] = None,
 ) -> None:
     """Run analysis on curated notable SNPs only (with NCBI lookups)."""
-    output_path = Path(output_path)
     notable = get_notable_rsids()
     cache = cache_snpedia if cache_snpedia is not None else {}
 
@@ -244,7 +244,7 @@ def main() -> None:
         sys.exit(1)
 
     session = requests.Session()
-    session.headers.setdefault("User-Agent", "DNA-Analysis/1.0 (personal research)")
+    session.headers.setdefault("User-Agent", "myDNA/1.0")
 
     if args.baseline is not None:
         # New-SNPs-only mode: baseline = older file, current = newer file in data dir

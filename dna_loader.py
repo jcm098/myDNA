@@ -48,5 +48,5 @@ def iter_data_folder(folder: Union[str, Path]) -> Iterator[Tuple[Path, Dict[str,
     for p in folder.glob("*.txt"):
         try:
             yield p, load_ancestry_dna(p)
-        except Exception:
+        except OSError:
             continue

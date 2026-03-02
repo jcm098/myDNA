@@ -1,6 +1,6 @@
 # DNA Analysis
 
-Analyzes **AncestryDNA raw data** and produces markdown reports using genotype interpretations from **SNPedia** and **NCBI**.
+Analyzes **AncestryDNA raw data** and produces markdown reports using genotype interpretations from **SNPedia** and **NCBI**. Runs locally; your DNA files stay on your machine except for lookups to SNPedia and NCBI (and optional LLM if you use `deep_analyze --llm`).
 
 ## Requirements
 
@@ -10,10 +10,20 @@ Analyzes **AncestryDNA raw data** and produces markdown reports using genotype i
 ## Setup
 
 ```bash
-git clone https://github.com/jcm098/DNA.git
-cd DNA
+git clone https://github.com/jcm098/myDNA.git
+cd myDNA
 pip install -r requirements.txt
 ```
+
+## Try it without your data
+
+You can run the tool on the included sample data (no real DNA) to see how it works:
+
+```bash
+python analyze.py --data-dir tests/sample_data --output reports/sample_report.md --limit 5
+```
+
+Then open `reports/sample_report.md`. For a fuller run on the same sample: `python analyze.py --data-dir tests/sample_data --all --max-snps 10`.
 
 ## Data
 
@@ -51,7 +61,7 @@ Output defaults to `reports/report_YYYYMMDD_HHMMSS.md` unless you set `-o`.
 Process only SNPs that appear in your newer file but not in an older baseline. Use after downloading a new Ancestry export.
 
 ```bash
-python analyze.py --all --baseline data/AncestryDNA - Jeff - 20160215.txt
+python analyze.py --all --baseline data/older_export.txt
 ```
 
 ### Options
@@ -115,7 +125,7 @@ pytest tests/test_dna_loader.py       # run one module
 ## Project layout
 
 ```
-DNA/
+myDNA/
 ├── analyze.py         # Entry point; CLI and report generation
 ├── deep_analyze.py    # Secondary analysis on a report (rule-based + optional LLM)
 ├── report_parser.py   # Parse report markdown for deep_analyze
@@ -130,12 +140,32 @@ DNA/
 │   ├── test_dna_loader.py
 │   ├── test_notable_snps.py
 │   ├── test_snp_sources.py
+│   ├── test_report_parser.py
+│   ├── test_deep_analyze.py
 │   └── test_analyze.py
 ├── requirements.txt
 ├── requirements-dev.txt   # pytest, etc.
 ├── pytest.ini
+├── LICENSE
+├── .env.example           # optional env vars for LLM (OPENAI_API_KEY, XAI_API_KEY)
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── SECURITY.md
 └── README.md
 ```
+
+## Troubleshooting
+
+| Issue | What to check |
+|-------|----------------|
+| **No .txt files in data directory** | Put your AncestryDNA export(s) in `data/`. Filenames must end in `.txt`. |
+| **Report is empty or very short** | In default mode only *notable* SNPs are listed; use `--all` to scan all SNPs. SNPedia may not have a page or genotype interpretation for every SNP. |
+| **Rate limited / slow** | SNPedia requests are throttled (~1.5 s between batches). Use `--limit` for a quick run or `--max-snps` when testing with `--all`. |
+| **Wrong format** | File must be tab-delimited: `rsid`, `chromosome`, `position`, `allele1`, `allele2`. Download "Raw DNA Data" from Ancestry, not the ZIP summary. |
+
+## License
+
+[MIT](LICENSE). This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md) Code of Conduct.
 
 ## Disclaimer
 

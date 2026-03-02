@@ -10,6 +10,8 @@ from snp_sources import (
     _snpid_to_title,
     parse_snpedia_genotypes,
     fetch_snpedia_batch,
+    fetch_snpedia_page,
+    get_interpretation_for_genotype,
     BATCH_SIZE,
 )
 from tests.conftest import SAMPLE_WIKI_RS12913832, SAMPLE_WIKI_WITH_LINKS
@@ -24,6 +26,34 @@ class TestSnpidToTitle:
 
     def test_without_rs_prefix(self):
         assert _snpid_to_title("12913832") == "Rs12913832"
+
+
+class TestInvalidRsidRejected:
+    """Security: invalid rsid format is rejected before any API call."""
+
+    def test_fetch_snpedia_page_rejects_invalid_rsid(self):
+        # Non-digit suffix or path-like input should return None without hitting API
+        assert fetch_snpedia_page("rs12ab") is None
+        assert fetch_snpedia_page("rs") is None
+        assert fetch_snpedia_page("../../../etc/passwd") is None
+
+    @patch("snp_sources.requests.Session")
+    def test_fetch_snpedia_batch_skips_invalid_rsids(self, mock_session_class):
+        mock_get = MagicMock()
+        mock_session_class.return_value.get = mock_get
+        mock_get.return_value.json.return_value = {"query": {"pages": {}}}
+        mock_get.return_value.raise_for_status = MagicMock()
+        result = fetch_snpedia_batch(["rs12ab", "invalid", "rs1"])
+        # Invalid rsids get None; valid rs1 was sent to API (empty response)
+        assert result["rs12ab"] is None
+        assert result["invalid"] is None
+        assert "rs1" in result
+
+    def test_get_interpretation_for_genotype_returns_empty_for_invalid_rsid(self):
+        summary, interps, ncbi = get_interpretation_for_genotype("rs12ab", ("A", "G"))
+        assert summary is None
+        assert interps == {}
+        assert ncbi is None
 
 
 class TestParseSnpediaGenotypes:

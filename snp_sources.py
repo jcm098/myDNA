@@ -14,6 +14,9 @@ NCBI_SNP_API = "https://clinicaltables.nlm.nih.gov/api/snps/v3/search"
 REQUEST_DELAY_SEC = 1.5  # Be respectful to SNPedia
 BATCH_SIZE = 50  # MediaWiki API limit for titles per request
 
+# Security: only allow standard rsid format (rs + digits) before API calls
+_RSID_RE = re.compile(r"^rs\d+$")
+
 # Precompiled regexes for parsing (used in hot path)
 _RE_GENOTYPE = re.compile(r"\(([ACGT]);([ACGT])\)", re.IGNORECASE)
 _RE_WIKI_LINK = re.compile(r"\[\[([^\]|]+\|)?([^\]]+)\]\]")
@@ -33,8 +36,10 @@ def _snpid_to_title(rsid: str) -> str:
 def fetch_snpedia_page(rsid: str, session: Optional[requests.Session] = None) -> Optional[str]:
     """
     Fetch raw wiki text for a single SNP from SNPedia MediaWiki API.
-    Returns page content or None if not found / error.
+    Returns page content or None if not found / error / invalid rsid.
     """
+    if not _RSID_RE.match(rsid):
+        return None
     sess = session or requests.Session()
     title = _snpid_to_title(rsid)
     params = {
@@ -69,11 +74,13 @@ def fetch_snpedia_batch(
     """
     Fetch raw wiki text for multiple SNPs in one API call (up to BATCH_SIZE).
     Returns dict: rsid -> wiki_content or None if missing/error.
+    Invalid rsids are skipped (not sent to the API).
     """
-    if not rsids:
-        return {}
+    valid_rsids = [r for r in rsids if _RSID_RE.match(r)]
+    if not valid_rsids:
+        return {r: None for r in rsids}
     sess = session or requests.Session()
-    titles = "|".join(_snpid_to_title(rsid) for rsid in rsids)
+    titles = "|".join(_snpid_to_title(rsid) for rsid in valid_rsids)
     params = {
         "format": "json",
         "action": "query",
@@ -89,7 +96,7 @@ def fetch_snpedia_batch(
         data = r.json()
         pages = data.get("query", {}).get("pages", {})
         # Map title back to rsid (SNPedia uses Rs12345)
-        title_to_rsid = {_snpid_to_title(rsid): rsid for rsid in rsids}
+        title_to_rsid = {_snpid_to_title(rsid): rsid for rsid in valid_rsids}
         for page in pages.values():
             if page.get("missing"):
                 continue
@@ -153,6 +160,8 @@ def fetch_ncbi_snp(rsid: str, session: Optional[requests.Session] = None) -> Opt
     Fetch SNP metadata from NCBI Clinical Tables API (dbSNP).
     Returns dict with gene, chromosome, position, etc., or None.
     """
+    if not _RSID_RE.match(rsid):
+        return None
     sess = session or requests.Session()
     try:
         r = sess.get(
@@ -185,6 +194,8 @@ def get_interpretation_for_genotype(
     Returns (summary_for_this_genotype, all_genotypes_interpretations, ncbi_info).
     use_cache: optional dict rsid -> raw wiki text to avoid refetching.
     """
+    if not _RSID_RE.match(rsid):
+        return None, {}, None
     cache = use_cache or {}
     if rsid in cache:
         wiki_text = cache[rsid]

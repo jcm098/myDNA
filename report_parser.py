@@ -61,13 +61,13 @@ def _extract_sections(lines: List[str]) -> List[Dict]:
             other_genotypes = []
             i += 1
             while i < len(lines) and not lines[i].strip().startswith("##") and lines[i].strip() != "---":
-                l = lines[i].strip()
-                if l.startswith("- **Your genotype:**"):
-                    genotype = l.replace("- **Your genotype:**", "").strip()
-                elif l.startswith("- **Interpretation:**"):
-                    interpretation = l.replace("- **Interpretation:**", "").strip()
-                elif l.startswith("- ") and ":" in l and not l.startswith("- **"):
-                    other_genotypes.append(l)
+                line = lines[i].strip()
+                if line.startswith("- **Your genotype:**"):
+                    genotype = line.replace("- **Your genotype:**", "").strip()
+                elif line.startswith("- **Interpretation:**"):
+                    interpretation = line.replace("- **Interpretation:**", "").strip()
+                elif line.startswith("- ") and ":" in line and not line.startswith("- **"):
+                    other_genotypes.append(line)
                 i += 1
             sections.append({
                 "rsid": rsid,

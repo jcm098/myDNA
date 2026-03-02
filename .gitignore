@@ -10,6 +10,9 @@ env/
 .DS_Store
 Thumbs.db
 
+# Local env (do not commit API keys)
+.env
+
 # Raw DNA data (keep local only; do not commit)
 data/*.txt
 
@@ -19,3 +22,12 @@ reports/
 
 # Testing
 .pytest_cache/
+.coverage
+htmlcov/
+
+# Editor / IDE
+.idea/
+*.bak
+*.swp
+*.swo
+.mypy_cache/
